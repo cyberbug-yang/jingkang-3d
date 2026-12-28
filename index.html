@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>靖康之变 · 三维历史沙盘、数据图谱与史料辨析</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <div class="brand-seal" aria-hidden="true">靖康</div>
+      <div class="brand-text">
+        <h1>靖康之变 · 兴亡全息图谱</h1>
+        <p class="subtitle">北宋 1004–1141｜三维地形沙盘 · 汴京围城动画 · 财政因果图表 · 存疑附会辨析</p>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="主导航">
+      <button class="nav-tab active" data-section="sandtable">
+        <span class="nav-num">壹</span>三维沙盘
+      </button>
+      <button class="nav-tab" data-section="charts">
+        <span class="nav-num">贰</span>前因后果图表
+      </button>
+      <button class="nav-tab" data-section="myths">
+        <span class="nav-num">叁</span>存疑与附会辨析
+      </button>
+      <button class="nav-tab" data-section="timeline">
+        <span class="nav-num">肆</span>编年脉络与书目
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== 壹：三维沙盘 ==================== -->
+    <section id="section-sandtable" class="view-section active">
+      <div class="sandtable-layout">
+        <!-- 3D Viewport -->
+        <div class="viewport-card">
+          <div class="viewport-topbar">
+            <div class="mode-switch" role="tablist" aria-label="沙盘场景切换">
+              <button id="btn-scene-china" class="mode-btn active" role="tab" aria-selected="true">
+                宏观战略沙盘（1004–1141）
+              </button>
+              <button id="btn-scene-bianjing" class="mode-btn" role="tab" aria-selected="false">
+                汴京围城微缩（1126–1127）
+              </button>
+            </div>
+
+            <div class="camera-presets" id="camera-presets">
+              <button class="chip-btn" data-cam="overview">全景</button>
+              <button class="chip-btn" data-cam="yanyun">燕云防线</button>
+              <button class="chip-btn" data-cam="bianjing">汴京</button>
+              <button class="chip-btn" data-cam="north">北狩寒途</button>
+              <button class="chip-btn" data-cam="huai">淮河对峙</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="gl-canvas"></canvas>
+            <canvas id="fallback-canvas" class="hidden"></canvas>
+            <div id="labels-layer" class="labels-layer" aria-hidden="true"></div>
+
+            <!-- Floating Era Badge -->
+            <div class="hud-era" id="hud-era">
+              <div class="hud-year" id="hud-year">1126</div>
+              <div class="hud-meta">
+                <span class="hud-reign" id="hud-reign">靖康元年</span>
+                <span class="hud-title" id="hud-title">两路南下与首次围城</span>
+              </div>
+            </div>
+
+            <!-- Floating Legend -->
+            <div class="hud-legend" id="hud-legend">
+              <div class="legend-item"><span class="swatch song"></span>北宋/南宋</div>
+              <div class="legend-item"><span class="swatch jin"></span>金国</div>
+              <div class="legend-item"><span class="swatch liao"></span>辽国</div>
+              <div class="legend-item"><span class="swatch xia"></span>西夏</div>
+              <div class="legend-item"><span class="swatch yanyun"></span>燕云/争议带</div>
+            </div>
+
+            <!-- Layer Toggles (Collapsible corner) -->
+            <div class="hud-layers" id="hud-layers">
+              <button class="layers-toggle" id="btn-toggle-layers" title="显示或隐藏图层">图层设置</button>
+              <div class="layers-menu hidden" id="layers-menu">
+                <label><input type="checkbox" id="layer-borders" checked />政权疆域</label>
+                <label><input type="checkbox" id="layer-routes" checked />行军/迁徙路线</label>
+                <label><input type="checkbox" id="layer-labels" checked />城池与关隘标注</label>
+                <label><input type="checkbox" id="layer-particles" checked />烽烟与风雪粒子</label>
+                <label><input type="checkbox" id="layer-grid" checked />经纬等高线参考</label>
+                <label><input type="checkbox" id="layer-autocam" checked />切换章节自动运镜</label>
+              </div>
+            </div>
+
+            <!-- Subtle Interaction Hint -->
+            <div class="hud-hint">左键拖拽旋转 · 滚轮缩放 · Shift+拖拽平移 · 点击地标查看详情</div>
+          </div>
+
+          <!-- Timeline Controls Bar -->
+          <div class="timeline-bar">
+            <div class="transport-controls">
+              <button id="btn-prev" class="icon-btn" title="上一阶段" aria-label="上一阶段">◀</button>
+              <button id="btn-play" class="play-btn" aria-label="播放或暂停动画">
+                <span id="play-icon">▶</span>
+                <span id="play-label">自动演播</span>
+              </button>
+              <button id="btn-next" class="icon-btn" title="下一阶段" aria-label="下一阶段">▶|</button>
+              <select id="play-speed" class="speed-select" aria-label="播放速度">
+                <option value="0.7">0.7×</option>
+                <option value="1" selected>1.0×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2.0×</option>
+              </select>
+            </div>
+
+            <div class="scrubber-wrap">
+              <input type="range" id="timeline-slider" min="0" max="1000" value="0" step="1" aria-label="历史演进进度" />
+              <div class="chapter-dots" id="chapter-dots"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side Narrative Panel -->
+        <aside class="story-panel">
+          <div class="story-chapter-pills" id="story-pills"></div>
+
+          <article class="story-card" id="story-card">
+            <div class="story-badge-row">
+              <span class="phase-tag" id="story-tag">地缘前因</span>
+              <span class="story-date" id="story-date">1004–1115</span>
+            </div>
+            <h2 id="story-heading">澶渊之盟与无险可守的北境</h2>
+            <p class="story-summary" id="story-summary"></p>
+
+            <div class="story-kpis" id="story-kpis"></div>
+
+            <div class="story-section">
+              <h3>关键节点</h3>
+              <ul class="story-points" id="story-points"></ul>
+            </div>
+
+            <div class="story-section caveat-box" id="story-caveat-box">
+              <h3>史料提示</h3>
+              <p id="story-caveat"></p>
+              <button class="text-link-btn" id="btn-jump-myth">前往“存疑与附会辨析”章节 →</button>
+            </div>
+
+            <div class="story-section">
+              <h3>选中地标档案</h3>
+              <div class="poi-detail" id="poi-detail">
+                点击沙盘上的任意城池或关隘标注，查看其在当前历史阶段的战略地位与史实记录。
+              </div>
+            </div>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 贰：前因后果图表 ==================== -->
+    <section id="section-charts" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2>前因与后果 · 多维数据图表分析</h2>
+          <p>结合《宋史》《续资治通鉴长编》《三朝北盟会编》《金史》及现代经济史研究估算数据，展示可交互图表。数据口径存在差异处均已在图下标注。</p>
+        </div>
+        <div class="quick-filter-pills">
+          <button class="chip-btn active" data-chart-jump="all">全部图表</button>
+          <button class="chip-btn" data-chart-jump="causal">因果网络</button>
+          <button class="chip-btn" data-chart-jump="fiscal">财政军费</button>
+          <button class="chip-btn" data-chart-jump="siege">围城掠夺</button>
+          <button class="chip-btn" data-chart-jump="shift">南迁后果</button>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <!-- 1. Interactive Causal DAG -->
+        <div class="chart-card span-2" data-chart-group="causal">
+          <div class="chart-head">
+            <div>
+              <h3>① 系统性崩溃因果链路图（可点击节点溯源）</h3>
+              <p class="chart-desc">点击任意节点，高亮其直接上游诱因与下游后果，并在下方查看学术解释。</p>
+            </div>
+            <button class="chip-btn" id="btn-reset-dag">重置高亮</button>
+          </div>
+          <div class="chart-body dag-container" id="chart-dag"></div>
+          <div class="dag-inspector" id="dag-inspector">
+            <span class="dag-hint">点击上方任意因果节点（如“燕云十六州失守”“海上之盟”“花石纲与财政畸形”“黄河人工决口”），查看它如何推动靖康之变并塑造南宋格局。</span>
+          </div>
+        </div>
+
+        <!-- 2. Fiscal & Tribute vs Military Spending -->
+        <div class="chart-card" data-chart-group="fiscal">
+          <div class="chart-head">
+            <div>
+              <h3>② 破除误区：岁币真的拖垮北宋财政吗？</h3>
+              <p class="chart-desc">比较北宋年度岁入、养兵军费与对辽/西夏岁币及1123年燕京代税钱。</p>
+            </div>
+            <div class="segmented" id="fiscal-mode">
+              <button class="seg-btn active" data-mode="structure">支出结构</button>
+              <button class="seg-btn" data-mode="tribute">岁币与代税跃升</button>
+            </div>
+          </div>
+          <div class="chart-body" id="chart-fiscal"></div>
+          <p class="chart-footnote">注：北宋中后期货币与实物合计岁入约 6,000 万—1 亿贯口径不等，图示采用学界常用仁宗至徽宗典型折钱估算（约 8,000 万贯基准）；岁币银绢折钱通常仅占年度总收入约 1%–3%，而军费长期高达 70%–80%。</p>
+        </div>
+
+        <!-- 3. Redundant Army Growth -->
+        <div class="chart-card" data-chart-group="fiscal">
+          <div class="chart-head">
+            <div>
+              <h3>③ “三冗”核心：北宋禁军与总兵力膨胀曲线</h3>
+              <p class="chart-desc">募兵制“荒年饥民皆收为兵”导致兵额激增但野战精锐匮乏。</p>
+            </div>
+          </div>
+          <div class="chart-body" id="chart-army"></div>
+          <p class="chart-footnote">数据来源：《宋史·兵志》《续资治通鉴长编》《文献通考》各朝在册兵额（单位：万人）；徽宗时期在册额虽高，但普遍存在吃空饷与禁军充役现象，实际可战之兵远低于纸面数。</p>
+        </div>
+
+        <!-- 4. Ransom Demand vs Actual Looted -->
+        <div class="chart-card" data-chart-group="siege">
+          <div class="chart-head">
+            <div>
+              <h3>④ 两次围城：金军索要额 vs 史载实际搜刮对比</h3>
+              <p class="chart-desc">天文数字的“索取额”本身就无法兑现，客观上成为废帝与洗劫全城的借口。</p>
+            </div>
+            <div class="segmented" id="loot-mode">
+              <button class="seg-btn active" data-mode="gold">黄金 (万两)</button>
+              <button class="seg-btn" data-mode="silver">白银 (万两)</button>
+              <button class="seg-btn" data-mode="silk">表缎/绢 (万匹)</button>
+            </div>
+          </div>
+          <div class="chart-body" id="chart-loot"></div>
+          <p class="chart-footnote">注：金军在靖康二年初索取“金一千万锭、银二千万锭”（一锭按当时大数折合常计五十两，若全数兑现将远超宋代存量）。“实际搜刮”综合《靖康要录》《三朝北盟会编》等估算量级，不同传本数字存在差异。</p>
+        </div>
+
+        <!-- 5. Deportation Composition -->
+        <div class="chart-card" data-chart-group="siege">
+          <div class="chart-head">
+            <div>
+              <h3>⑤ 汴京被俘与北迁人群结构（存疑口径并列）</h3>
+              <p class="chart-desc">展示有明确记载的宗室规模，并对不同文献的俘虏总数口径进行区间标注。</p>
+            </div>
+          </div>
+          <div class="chart-body" id="chart-captives"></div>
+          <p class="chart-footnote">警示：《靖康稗史》系列所载精细女性人数与屈辱细节存在真伪争议（详见“叁·存疑与附会辨析”），本图区分“正史互证较高”与“晚出孤证区间”。</p>
+        </div>
+
+        <!-- 6. Population & Economic Center Shift -->
+        <div class="chart-card span-2" data-chart-group="shift">
+          <div class="chart-head">
+            <div>
+              <h3>⑥ 深远后果：人口与经济重心“彻底南移”及南北户数比例演进</h3>
+              <p class="chart-desc">安史之乱开启南移，靖康之变与黄河夺淮则完成了决定性的结构反转。</p>
+            </div>
+            <div class="segmented" id="pop-mode">
+              <button class="seg-btn active" data-mode="ratio">南北占比 (%)</button>
+              <button class="seg-btn" data-mode="abs">南北估算户数 (万户)</button>
+            </div>
+          </div>
+          <div class="chart-body" id="chart-pop"></div>
+          <p class="chart-footnote">参考：葛剑雄《中国人口史》及梁方仲《中国历代户口、田地、田赋统计》估算口径；宋代统计受“主户/客户”与北方战乱漏籍影响，趋势具有高度共识。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 叁：存疑与附会辨析（独立核心章节） ==================== -->
+    <section id="section-myths" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2>存疑、争议与后人附会辨析</h2>
+          <p>靖康之变既是惨痛历史，也是最易被戏剧化、道德化、甚至伪造细节的历史事件。本章节专门区分<strong>“正史互证核心事实”</strong>、<strong>“学界仍有争议处”</strong>、<strong>“晚出孤证存疑”</strong>与<strong>“后人演义附会”</strong>。</p>
+        </div>
+      </div>
+
+      <!-- Credibility Spectrum Interactive Chart -->
+      <div class="chart-card myth-matrix-card">
+        <div class="chart-head">
+          <div>
+            <h3>史料可信度光谱图（点击圆点直达条目辨析）</h3>
+            <p class="chart-desc">横轴表示“正史互证与现代史学采信度”，纵轴表示“在大众叙事中的流传度”。</p>
+          </div>
+        </div>
+        <div class="chart-body" id="chart-credibility"></div>
+      </div>
+
+      <!-- Category Filter -->
+      <div class="myth-filters" id="myth-filters">
+        <button class="filter-pill active" data-filter="all">全部条目 (10)</button>
+        <button class="filter-pill" data-filter="forged">晚出孤证 / 高度存疑</button>
+        <button class="filter-pill" data-filter="legend">后人附会 / 常见误读</button>
+        <button class="filter-pill" data-filter="debate">学界仍在争论</button>
+        <button class="filter-pill" data-filter="nuance">核查后需纠偏的半真相</button>
+      </div>
+
+      <div class="myth-grid" id="myth-grid"></div>
+    </section>
+
+    <!-- ==================== 肆：编年脉络与书目 ==================== -->
+    <section id="section-timeline" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2>靖康之变前后编年脉络与核心参考史料</h2>
+          <p>按时间线梳理关键外交、军事与政权节点，并列出辨析所依据的主要一手史料与现代学术著作。</p>
+        </div>
+      </div>
+
+      <div class="chronology-layout">
+        <div class="chrono-list" id="chrono-list"></div>
+
+        <aside class="sources-panel">
+          <h3>核心参考史料与研究</h3>
+          <div class="source-group">
+            <h4>一手 / 近古文献</h4>
+            <ul>
+              <li><strong>徐梦莘《三朝北盟会编》</strong>：记录徽宗至高宗三朝宋金关系最详备的史料汇编。</li>
+              <li><strong>汪藻等《靖康要录》</strong>：偏重靖康朝政事与围城交涉原始文书。</li>
+              <li><strong>脱脱等《宋史》《金史》《辽史》</strong>：元修三史，需相互对勘立场差异。</li>
+              <li><strong>李焘《续资治通鉴长编》</strong>：北宋财政、兵制、外交重要依据。</li>
+              <li><strong>《靖康稗史笺证》（争议文献）</strong>：清末方始显现的汇编本，使用须格外审慎。</li>
+            </ul>
+          </div>
+          <div class="source-group">
+            <h4>现代学术参考</h4>
+            <ul>
+              <li><strong>邓广铭《岳飞传》《北宋政治改革家王安石》</strong></li>
+              <li><strong>王曾瑜《尽忠报国：岳飞新传》《宋朝军制初探》</strong></li>
+              <li><strong>顾宏义、黄宽重等关于《靖康稗史》及南宋初年政局研究</strong></li>
+              <li><strong>葛剑雄《中国人口史》（辽宋金元时期）</strong></li>
+              <li><strong>余嘉锡、夏承焘关于《满江红》真伪公案论述</strong></li>
+            </ul>
+          </div>
+          <div class="source-group note-box">
+            <h4>方法论声明</h4>
+            <p>三维地形高度与进军路径为基于历史地理考证的示意性重建；财政、人口与被俘数字在原始文献间存在多套统计口径，本应用拒绝给出伪精确单一数值，而是以区间、对比和明确注释呈现历史不确定性。</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Chart Tooltip -->
+  <div id="tooltip" class="tooltip hidden" role="tooltip"></div>
+
+  <script src="data.js"></script>
+  <script src="gl-engine.js"></script>
+  <script src="scene-china.js"></script>
+  <script src="scene-bianjing.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
